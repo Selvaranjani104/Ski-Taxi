@@ -389,7 +389,7 @@
       const targetTilt = Math.max(-0.3, Math.min(0.3, (t.vx / 260) * 0.28));
       t.tilt += (targetTilt - t.tilt) * Math.min(1, dt * 10);
 
-      // Wind force on Level 2+
+      // Wind force with smooth gusts on Level 2+
       if (this.level >= 2) {
         this.windTimer += dt;
         if (this.windTimer > 6) {
@@ -397,7 +397,8 @@
           this.windForce = (this.windForce >= 0 ? -1 : 1) * (40 + this.level * 10);
           this.updateMissionTip();
         }
-        t.vx += this.windForce * dt;
+        const gust = Math.sin(this.elapsedTime * 1.3) * 18;
+        t.vx += (this.windForce + gust) * dt;
       }
 
       // Gravity and smooth aerodynamic deceleration
@@ -504,7 +505,13 @@
 
         const dx = t.x - s.x;
         const dy = t.y - s.y;
-        if (this.invulnTimer <= 0 && dx * dx + dy * dy < (s.r + 18) * (s.r + 18)) {
+        const distSq = dx * dx + dy * dy;
+        // Turbulence zone around storm clouds
+        if (distSq < (s.r + 65) * (s.r + 65)) {
+          t.vy += (Math.random() - 0.5) * 120 * dt;
+          t.vx += (Math.random() - 0.5) * 90 * dt;
+        }
+        if (this.invulnTimer <= 0 && distSq < (s.r + 18) * (s.r + 18)) {
           this.damageHull('Struck by a storm cloud!');
           this.emitParticles(t.x, t.y, '#38bdf8', 12, 140);
         }
@@ -920,7 +927,15 @@
         ctx.arc(0, -10, s.r * 0.8, 0, Math.PI * 2);
         ctx.fill();
 
-        if (Math.sin(s.pulse) > 0.75) {
+        const pulseVal = Math.sin(s.pulse);
+        if (pulseVal > 0.45 && pulseVal <= 0.75) {
+          // Lightning warning indicator
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.7)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, s.r + 8, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (pulseVal > 0.75) {
           ctx.strokeStyle = '#fde047';
           ctx.lineWidth = 2.5;
           ctx.beginPath();
