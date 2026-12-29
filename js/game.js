@@ -165,11 +165,11 @@
         return;
       }
       this.platforms = [
-        { id: 0, name: 'SKYPORT', x: w * 0.12 - padW / 2, y: h * 0.78, w: padW, h: 18 },
-        { id: 1, name: 'CLOUD 9', x: w * 0.48 - padW / 2, y: h * 0.62, w: padW, h: 18 },
-        { id: 2, name: 'BEACON', x: w * 0.84 - padW / 2, y: h * 0.74, w: padW, h: 18 },
-        { id: 3, name: 'SUMMIT', x: w * 0.25 - padW / 2, y: h * 0.36, w: padW, h: 18 },
-        { id: 4, name: 'APEX', x: w * 0.72 - padW / 2, y: h * 0.32, w: padW, h: 18 }
+        { id: 0, name: 'SKYPORT', x: w * 0.12 - padW / 2, y: h * 0.78, w: padW, h: 18, baseX: w * 0.12 - padW / 2, moveAmp: 0 },
+        { id: 1, name: 'CLOUD 9', x: w * 0.48 - padW / 2, y: h * 0.62, w: padW, h: 18, baseX: w * 0.48 - padW / 2, moveAmp: this.level >= 3 ? 45 : 0 },
+        { id: 2, name: 'BEACON', x: w * 0.84 - padW / 2, y: h * 0.74, w: padW, h: 18, baseX: w * 0.84 - padW / 2, moveAmp: 0 },
+        { id: 3, name: 'SUMMIT', x: w * 0.25 - padW / 2, y: h * 0.36, w: padW, h: 18, baseX: w * 0.25 - padW / 2, moveAmp: this.level >= 3 ? 35 : 0 },
+        { id: 4, name: 'APEX', x: w * 0.72 - padW / 2, y: h * 0.32, w: padW, h: 18, baseX: w * 0.72 - padW / 2, moveAmp: 0 }
       ];
     }
 
@@ -184,6 +184,9 @@
         this.missionTip.hidden = false;
         const dir = this.windForce >= 0 ? '→' : '←';
         this.missionTip.textContent = `Windy Sky (${this.levelDeliveries}/2 deliveries) • Wind ${dir} ${Math.abs(Math.round(this.windForce))}`;
+      } else if (this.level === 3) {
+        this.missionTip.hidden = false;
+        this.missionTip.textContent = `Sky Highway (${this.levelDeliveries}/3 deliveries) • Watch moving pads!`;
       } else {
         this.missionTip.hidden = true;
       }
@@ -413,6 +416,9 @@
       // Platform collisions & safe landing zones
       t.landed = false;
       for (const pad of this.platforms) {
+        if (pad.moveAmp) {
+          pad.x = pad.baseX + Math.sin(this.elapsedTime * 1.4 + pad.id) * pad.moveAmp;
+        }
         const halfW = t.w / 2;
         const halfH = t.h / 2;
         const withinX = t.x + halfW > pad.x && t.x - halfW < pad.x + pad.w;
@@ -573,7 +579,8 @@
         this.emitParticles(pad.x + pad.w / 2, pad.y, '#10b981', 18, 130);
         this.floatingTexts.push({ x: pad.x + pad.w / 2, y: pad.y - 26, text: '+$100 DELIVERED!', color: '#10b981', life: 1.25 });
 
-        if (this.level === 1 || (this.level === 2 && this.levelDeliveries >= 2)) {
+        if (this.level === 1 || (this.level === 2 && this.levelDeliveries >= 2) || (this.level === 3 && this.levelDeliveries >= 3)) {
+          if (this.level === 3) this.score += 150;
           this.paused = true;
           this.updateHUD();
           if (this.callbacks.onLevelComplete) {
