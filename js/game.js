@@ -91,6 +91,8 @@
       this.fuel = 100;
       this.hull = 3;
       this.invulnTimer = 0;
+      this.shakeTimer = 0;
+      this.damageFlash = 0;
       this.paused = false;
 
       this.particles = [];
@@ -288,6 +290,8 @@
       const right = this.keys.has('arrowright') || this.keys.has('d');
 
       if (this.invulnTimer > 0) this.invulnTimer -= dt;
+      if (this.shakeTimer > 0) this.shakeTimer -= dt;
+      if (this.damageFlash > 0) this.damageFlash = Math.max(0, this.damageFlash - dt * 2.5);
 
       t.thrusting = up && this.fuel > 0;
       if (t.thrusting) {
@@ -373,6 +377,15 @@
           // Underside bump
           t.y = pad.y + pad.h + halfH;
           t.vy = Math.abs(t.vy) * 0.4;
+        } else if (bottom > pad.y + 4 && top < pad.y + pad.h - 2) {
+          // Left/Right side collision
+          if (t.x + halfW > pad.x && t.x < pad.x && t.vx > 0) {
+            t.x = pad.x - halfW;
+            t.vx = -Math.abs(t.vx) * 0.45;
+          } else if (t.x - halfW < pad.x + pad.w && t.x > pad.x + pad.w && t.vx < 0) {
+            t.x = pad.x + pad.w + halfW;
+            t.vx = Math.abs(t.vx) * 0.45;
+          }
         }
       }
 
@@ -490,7 +503,10 @@
     damageHull(reason) {
       if (this.invulnTimer > 0) return;
       this.hull -= 1;
-      this.invulnTimer = 1.4;
+      this.invulnTimer = 1.6;
+      this.shakeTimer = 0.28;
+      this.damageFlash = 0.45;
+      this.floatingTexts.push({ x: this.taxi.x, y: this.taxi.y - 24, text: '-1 HULL', color: '#ef4444', life: 0.9 });
       window.SkyAudio.hit();
       if (this.hull <= 0) {
         this.endGame(reason);
@@ -522,6 +538,12 @@
       const ctx = this.ctx;
       const w = this.width;
       const h = this.height;
+
+      ctx.save();
+      if (this.shakeTimer > 0) {
+        const mag = 6 * (this.shakeTimer / 0.28);
+        ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+      }
 
       // Sky gradient
       const grad = ctx.createLinearGradient(0, 0, 0, h);
@@ -844,6 +866,12 @@
 
         ctx.restore();
       }
+
+      if (this.damageFlash > 0) {
+        ctx.fillStyle = `rgba(239, 68, 68, ${this.damageFlash})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+      ctx.restore();
     }
   }
 
