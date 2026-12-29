@@ -4,6 +4,8 @@
 
   const defaultSettings = {
     sfx: true,
+    sfxVol: 80,
+    musicVol: 45,
     difficulty: 'standard',
     clouds: 'medium'
   };
@@ -42,6 +44,8 @@
     const menuPilotNameEl = document.getElementById('menu-pilot-name');
 
     const sfxInput = document.getElementById('setting-sfx');
+    const sfxVolInput = document.getElementById('setting-sfx-vol');
+    const musicVolInput = document.getElementById('setting-music-vol');
     const diffInput = document.getElementById('setting-difficulty');
     const cloudsInput = document.getElementById('setting-clouds');
 
@@ -55,9 +59,13 @@
     const profile = loadJson(PROFILE_KEY, defaultProfile);
 
     sfxInput.checked = settings.sfx;
+    sfxVolInput.value = settings.sfxVol;
+    musicVolInput.value = settings.musicVol;
     diffInput.value = settings.difficulty;
     cloudsInput.value = settings.clouds;
     window.SkyAudio.setEnabled(settings.sfx);
+    window.SkyAudio.setSfxVolume(settings.sfxVol / 100);
+    window.SkyAudio.setMusicVolume(settings.musicVol / 100);
 
     const backdrop = new window.CloudBackdrop('cloud-bg-canvas');
     backdrop.setDensity(settings.clouds);
@@ -119,14 +127,20 @@
     // Settings listeners
     const syncSettings = () => {
       settings.sfx = sfxInput.checked;
+      settings.sfxVol = Number(sfxVolInput.value);
+      settings.musicVol = Number(musicVolInput.value);
       settings.difficulty = diffInput.value;
       settings.clouds = cloudsInput.value;
       saveJson(SETTINGS_KEY, settings);
       window.SkyAudio.setEnabled(settings.sfx);
+      window.SkyAudio.setSfxVolume(settings.sfxVol / 100);
+      window.SkyAudio.setMusicVolume(settings.musicVol / 100);
       backdrop.setDensity(settings.clouds);
     };
 
     sfxInput.addEventListener('change', syncSettings);
+    sfxVolInput.addEventListener('input', syncSettings);
+    musicVolInput.addEventListener('input', syncSettings);
     diffInput.addEventListener('change', syncSettings);
     cloudsInput.addEventListener('change', syncSettings);
 

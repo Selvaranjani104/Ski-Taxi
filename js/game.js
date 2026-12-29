@@ -126,6 +126,7 @@
       this.updateMissionTip();
 
       this.updateHUD();
+      window.SkyAudio.startMusic();
       this.running = true;
       this.lastTime = performance.now();
 
@@ -364,6 +365,7 @@
       if (this.damageFlash > 0) this.damageFlash = Math.max(0, this.damageFlash - dt * 2.5);
 
       t.thrusting = up && this.fuel > 0;
+      window.SkyAudio.setThrust(t.thrusting);
       if (t.thrusting) {
         if (t.landed) {
           // Takeoff burst animation
@@ -672,6 +674,9 @@
     }
 
     endGame(reason) {
+      window.SkyAudio.setThrust(false);
+      window.SkyAudio.stopMusic();
+      window.SkyAudio.gameover();
       this.stop();
       this.updateHUD();
       if (this.callbacks.onGameOver) {
