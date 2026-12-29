@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sky Taxi — Aerial Cab Dispatch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Landing Page -->
+  <main id="landing-screen" class="screen active" aria-label="Sky Taxi Main Menu">
+    <canvas id="cloud-bg-canvas" aria-hidden="true"></canvas>
+
+    <div class="sky-glow" aria-hidden="true"></div>
+
+    <section class="hero-container">
+      <div class="hero-badge">
+        <span class="badge-dot"></span>
+        <span>AERIAL CAB DISPATCH</span>
+      </div>
+
+      <h1 class="hero-title">
+        SKY <span class="accent-text">TAXI</span>
+      </h1>
+
+      <p class="hero-subtitle">
+        Navigate the sunlit clouds, pick up passengers from floating skyports,
+        and master gentle landings above the horizon.
+      </p>
+
+      <div class="stats-pill" id="best-score-pill">
+        <span class="stat-label">Best Fare</span>
+        <span class="stat-value" id="best-score-value">$0</span>
+      </div>
+
+      <div class="menu-actions">
+        <button id="btn-play" class="btn btn-primary" type="button">
+          <span class="btn-icon">▶</span>
+          <span>Play Game</span>
+        </button>
+        <div class="menu-secondary-row">
+          <button id="btn-how-to-play" class="btn btn-glass" type="button">
+            <span class="btn-icon">?</span>
+            <span>How to Play</span>
+          </button>
+          <button id="btn-settings" class="btn btn-glass" type="button">
+            <span class="btn-icon">⚙</span>
+            <span>Settings</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="landing-footer">
+      <span>Use <strong>WASD</strong> or <strong>Arrow Keys</strong> to fly</span>
+      <span class="separator">•</span>
+      <span>Touch controls supported</span>
+    </footer>
+  </main>
+
+  <!-- Game Screen -->
+  <section id="game-screen" class="screen" aria-label="Sky Taxi Game">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- HUD -->
+    <header class="game-hud">
+      <div class="hud-left">
+        <div class="hud-card">
+          <span class="hud-label">FARE</span>
+          <span class="hud-value" id="hud-score">$0</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">TRIPS</span>
+          <span class="hud-value" id="hud-trips">0</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="passenger-pill" id="hud-passenger-status">
+          <span class="passenger-dot"></span>
+          <span id="hud-passenger-text">Find a passenger</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-card fuel-card">
+          <span class="hud-label">FUEL</span>
+          <div class="bar-track">
+            <div class="bar-fill fuel-fill" id="hud-fuel-bar" style="width: 100%"></div>
+          </div>
+        </div>
+        <div class="hud-card hull-card">
+          <span class="hud-label">HULL</span>
+          <div class="hull-hearts" id="hud-hull">♥♥♥</div>
+        </div>
+        <button id="btn-pause" class="hud-icon-btn" type="button" aria-label="Pause Game">⏸</button>
+      </div>
+    </header>
+
+    <!-- Touch Controls (visible on touch/mobile) -->
+    <div class="touch-controls" id="touch-controls" aria-hidden="true">
+      <div class="touch-dpad">
+        <button class="touch-btn" data-key="ArrowLeft" type="button">◀</button>
+        <button class="touch-btn" data-key="ArrowRight" type="button">▶</button>
+      </div>
+      <button class="touch-btn touch-thrust" data-key="ArrowUp" type="button">▲ THRUST</button>
+    </div>
+  </section>
+
+  <!-- How to Play Modal -->
+  <div id="how-to-play-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="htp-title" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="htp-title">How to Play</h2>
+        <button class="modal-close" data-close-modal="how-to-play-modal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="guide-grid">
+          <div class="guide-item">
+            <div class="guide-icon">🛸</div>
+            <div>
+              <h3>Flight Controls</h3>
+              <p>Press <strong>W / ↑</strong> or <strong>Space</strong> to fire upward thrusters. Use <strong>A / D</strong> or <strong>← / →</strong> to steer horizontally.</p>
+            </div>
+          </div>
+          <div class="guide-item">
+            <div class="guide-icon">🙋</div>
+            <div>
+              <h3>Pick Up &amp; Deliver</h3>
+              <p>Land gently on platforms with waving passengers, then fly them to the highlighted destination pad to earn fares.</p>
+            </div>
+          </div>
+          <div class="guide-item">
+            <div class="guide-icon">⛽</div>
+            <div>
+              <h3>Watch Fuel &amp; Hull</h3>
+              <p>Collect floating <strong>Fuel Cells</strong> and <strong>Sky Coins</strong>. Avoid hard crashes and crackling storm clouds!</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary btn-sm" data-close-modal="how-to-play-modal" type="button">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settings-title">Settings</h2>
+        <button class="modal-close" data-close-modal="settings-modal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body settings-list">
+        <label class="setting-row">
+          <div>
+            <span class="setting-name">Sound Effects</span>
+            <span class="setting-desc">Thrusters, chimes, and landing audio</span>
+          </div>
+          <input type="checkbox" id="setting-sfx" class="toggle-input" checked />
+        </label>
+
+        <label class="setting-row">
+          <div>
+            <span class="setting-name">Difficulty</span>
+            <span class="setting-desc">Adjusts gravity, fuel drain &amp; hazards</span>
+          </div>
+          <select id="setting-difficulty" class="select-input">
+            <option value="casual">Casual</option>
+            <option value="standard" selected>Standard</option>
+            <option value="ace">Ace Pilot</option>
+          </select>
+        </label>
+
+        <label class="setting-row">
+          <div>
+            <span class="setting-name">Cloud Density</span>
+            <span class="setting-desc">Background cloud layers on menu &amp; sky</span>
+          </div>
+          <select id="setting-clouds" class="select-input">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary btn-sm" data-close-modal="settings-modal" type="button">Save &amp; Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Modal -->
+  <div id="pause-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+    <div class="modal-card modal-compact">
+      <div class="modal-header">
+        <h2 id="pause-title">Flight Paused</h2>
+      </div>
+      <div class="modal-body pause-actions">
+        <button id="btn-resume" class="btn btn-primary" type="button">Resume Flight</button>
+        <button id="btn-restart-pause" class="btn btn-glass" type="button">Restart</button>
+        <button id="btn-quit-menu" class="btn btn-glass" type="button">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameover-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="gameover-title" hidden>
+    <div class="modal-card modal-compact">
+      <div class="modal-header">
+        <h2 id="gameover-title">Shift Complete</h2>
+      </div>
+      <div class="modal-body gameover-summary">
+        <p class="gameover-reason" id="gameover-reason">Out of hull integrity!</p>
+        <div class="summary-grid">
+          <div class="summary-box">
+            <span class="summary-label">Total Fare</span>
+            <span class="summary-value" id="final-score">$0</span>
+          </div>
+          <div class="summary-box">
+            <span class="summary-label">Trips</span>
+            <span class="summary-value" id="final-trips">0</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer gameover-actions">
+        <button id="btn-play-again" class="btn btn-primary" type="button">Play Again</button>
+        <button id="btn-gameover-menu" class="btn btn-glass" type="button">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/clouds.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
