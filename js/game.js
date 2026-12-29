@@ -160,6 +160,7 @@
         h: 26,
         tilt: 0,
         thrusting: false,
+        landed: true,
         carrying: false,
         targetPadId: null,
         pickupPadId: null
@@ -258,6 +259,12 @@
 
       t.thrusting = up && this.fuel > 0;
       if (t.thrusting) {
+        if (t.landed) {
+          // Takeoff burst animation
+          t.landed = false;
+          t.vy = -85;
+          this.emitParticles(t.x, t.y + t.h / 2 + 4, '#ffffff', 12, 95);
+        }
         t.vy -= this.preset.thrust * dt;
         this.fuel = Math.max(0, this.fuel - this.preset.fuelDrain * dt);
         // Main downward exhaust plume
@@ -306,21 +313,33 @@
         t.vy = Math.min(0, -t.vy * 0.4);
       }
 
-      // Platform landings
+      // Platform collisions & safe landing zones
+      t.landed = false;
       for (const pad of this.platforms) {
-        const withinX = t.x > pad.x - 10 && t.x < pad.x + pad.w + 10;
-        const bottom = t.y + t.h / 2;
+        const halfW = t.w / 2;
+        const halfH = t.h / 2;
+        const withinX = t.x + halfW > pad.x && t.x - halfW < pad.x + pad.w;
+        const bottom = t.y + halfH;
+        const top = t.y - halfH;
+
+        // Top landing zone
         if (withinX && t.vy >= 0 && bottom >= pad.y && bottom <= pad.y + 18) {
           if (t.vy > this.preset.maxLandingVy) {
             this.damageHull('Hard landing!');
-            t.vy = -120;
-            this.emitParticles(t.x, pad.y, '#ef4444', 10, 120);
+            t.vy = -130;
+            this.emitParticles(t.x, pad.y, '#ef4444', 12, 120);
           } else {
-            t.y = pad.y - t.h / 2;
+            t.y = pad.y - halfH;
             t.vy = 0;
-            t.vx *= 0.85;
+            t.vx *= 0.82;
+            t.tilt *= 0.6;
+            t.landed = true;
             this.handlePadLanding(pad);
           }
+        } else if (withinX && t.vy < 0 && top <= pad.y + pad.h && top >= pad.y) {
+          // Underside bump
+          t.y = pad.y + pad.h + halfH;
+          t.vy = Math.abs(t.vy) * 0.4;
         }
       }
 
@@ -528,21 +547,59 @@
         ctx.restore();
       }
 
-      // Platforms
+      // Platforms with cloud bases & visible landing indicators
       for (const pad of this.platforms) {
         const isPickup = !this.taxi.carrying && this.taxi.pickupPadId === pad.id;
         const isDest = this.taxi.carrying && this.taxi.targetPadId === pad.id;
 
         ctx.save();
+
+        // Fluffy cloud base under each platform
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.beginPath();
+        ctx.arc(pad.x + 18, pad.y + 18, 18, 0, Math.PI * 2);
+        ctx.arc(pad.x + pad.w * 0.5, pad.y + 20, 22, 0, Math.PI * 2);
+        ctx.arc(pad.x + pad.w - 18, pad.y + 18, 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Platform deck
         ctx.fillStyle = isDest ? '#10b981' : isPickup ? '#f59e0b' : '#334155';
         ctx.beginPath();
         ctx.roundRect(pad.x, pad.y, pad.w, pad.h, 8);
         ctx.fill();
 
-        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
         ctx.font = '700 11px Outfit, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(pad.name, pad.x + pad.w / 2, pad.y + 13);
+
+        // Visible landing indicator & safe speed cue
+        if (isPickup || isDest) {
+          const pulse = 0.5 + 0.5 * Math.sin(this.elapsedTime * 5);
+          const indicatorColor = isDest ? `rgba(16, 185, 129, ${0.45 + pulse * 0.45})` : `rgba(245, 158, 11, ${0.45 + pulse * 0.45})`;
+          ctx.strokeStyle = indicatorColor;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(pad.x - 4, pad.y - 4, pad.w + 8, pad.h + 8);
+
+          // Bouncing chevron above target pad
+          const arrowY = pad.y - 26 - pulse * 6;
+          ctx.fillStyle = isDest ? '#10b981' : '#f59e0b';
+          ctx.beginPath();
+          ctx.moveTo(pad.x + pad.w / 2 - 8, arrowY - 6);
+          ctx.lineTo(pad.x + pad.w / 2 + 8, arrowY - 6);
+          ctx.lineTo(pad.x + pad.w / 2, arrowY + 4);
+          ctx.closePath();
+          ctx.fill();
+
+          // Safe landing speed indicator when approaching
+          const dist = Math.hypot(this.taxi.x - (pad.x + pad.w / 2), this.taxi.y - pad.y);
+          if (dist < 140 && !this.taxi.landed) {
+            const safe = this.taxi.vy <= this.preset.maxLandingVy;
+            ctx.fillStyle = safe ? '#10b981' : '#ef4444';
+            ctx.font = '800 10px Outfit, sans-serif';
+            ctx.fillText(safe ? 'SAFE LANDING' : 'TOO FAST!', pad.x + pad.w / 2, pad.y - 40);
+          }
+        }
 
         if (isPickup) {
           // Waving passenger
@@ -553,12 +610,6 @@
           ctx.arc(px, py - 10, 5, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillRect(px - 4, py - 5, 8, 13);
-        }
-
-        if (isDest) {
-          ctx.strokeStyle = 'rgba(16, 185, 129, 0.55)';
-          ctx.lineWidth = 3;
-          ctx.strokeRect(pad.x - 4, pad.y - 4, pad.w + 8, pad.h + 8);
         }
         ctx.restore();
       }
