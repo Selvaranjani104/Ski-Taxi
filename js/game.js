@@ -260,44 +260,50 @@
       if (t.thrusting) {
         t.vy -= this.preset.thrust * dt;
         this.fuel = Math.max(0, this.fuel - this.preset.fuelDrain * dt);
-        this.emitParticles(t.x, t.y + t.h / 2 + 2, '#fbbf24', 2, 55);
+        // Main downward exhaust plume
+        this.emitParticles(t.x - 10, t.y + t.h / 2 + 4, '#fbbf24', 2, 65);
+        this.emitParticles(t.x + 10, t.y + t.h / 2 + 4, '#f97316', 2, 65);
       }
 
-      const horizAccel = 360;
+      const horizAccel = 420;
       if (left) {
         t.vx -= horizAccel * dt;
-        t.tilt = Math.max(-0.22, t.tilt - 1.8 * dt);
+        this.emitParticles(t.x + t.w / 2, t.y, '#e0f2fe', 1, 35);
       } else if (right) {
         t.vx += horizAccel * dt;
-        t.tilt = Math.min(0.22, t.tilt + 1.8 * dt);
-      } else {
-        t.tilt *= 0.9;
+        this.emitParticles(t.x - t.w / 2, t.y, '#e0f2fe', 1, 35);
       }
 
+      // Smooth directional rotation based on horizontal velocity & input
+      const targetTilt = Math.max(-0.3, Math.min(0.3, (t.vx / 260) * 0.28));
+      t.tilt += (targetTilt - t.tilt) * Math.min(1, dt * 10);
+
+      // Gravity and smooth aerodynamic deceleration
       t.vy += this.preset.gravity * dt;
-      t.vx *= 0.985;
-      t.vy *= 0.995;
+      t.vx *= Math.pow(0.28, dt);
+      t.vy *= Math.pow(0.75, dt);
 
       t.x += t.vx * dt;
       t.y += t.vy * dt;
 
-      // Screen bounds
-      if (t.x < 26) {
-        t.x = 26;
-        t.vx = Math.abs(t.vx) * 0.4;
-      } else if (t.x > this.width - 26) {
-        t.x = this.width - 26;
-        t.vx = -Math.abs(t.vx) * 0.4;
+      // Playable boundary restrictions
+      const marginX = 32;
+      const minY = 72;
+      const maxY = this.height - 28;
+      if (t.x < marginX) {
+        t.x = marginX;
+        t.vx = Math.max(0, -t.vx * 0.35);
+      } else if (t.x > this.width - marginX) {
+        t.x = this.width - marginX;
+        t.vx = Math.min(0, -t.vx * 0.35);
       }
 
-      if (t.y < 30) {
-        t.y = 30;
-        t.vy = Math.abs(t.vy) * 0.3;
-      }
-
-      if (t.y > this.height + 40) {
-        this.damageHull('Fell below the cloudline!');
-        if (this.running) this.resetTaxi();
+      if (t.y < minY) {
+        t.y = minY;
+        t.vy = Math.max(0, -t.vy * 0.25);
+      } else if (t.y > maxY) {
+        t.y = maxY;
+        t.vy = Math.min(0, -t.vy * 0.4);
       }
 
       // Platform landings
@@ -614,31 +620,74 @@
         ctx.translate(t.x, t.y);
         ctx.rotate(t.tilt);
 
+        // Animated engine flame cones when thrusting
+        if (t.thrusting) {
+          const flameH = 12 + Math.random() * 10;
+          ctx.fillStyle = 'rgba(249, 115, 22, 0.85)';
+          ctx.beginPath();
+          ctx.moveTo(-15, 12);
+          ctx.lineTo(-10, 12 + flameH);
+          ctx.lineTo(-5, 12);
+          ctx.moveTo(5, 12);
+          ctx.lineTo(10, 12 + flameH);
+          ctx.lineTo(15, 12);
+          ctx.fill();
+
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.95)';
+          ctx.beginPath();
+          ctx.moveTo(-13, 12);
+          ctx.lineTo(-10, 12 + flameH * 0.6);
+          ctx.lineTo(-7, 12);
+          ctx.moveTo(7, 12);
+          ctx.lineTo(10, 12 + flameH * 0.6);
+          ctx.lineTo(13, 12);
+          ctx.fill();
+        }
+
         // Landing skids
         ctx.strokeStyle = '#1e293b';
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.moveTo(-16, 12);
-        ctx.lineTo(-12, 16);
-        ctx.lineTo(12, 16);
-        ctx.lineTo(16, 12);
+        ctx.moveTo(-17, 12);
+        ctx.lineTo(-13, 17);
+        ctx.lineTo(13, 17);
+        ctx.lineTo(17, 12);
         ctx.stroke();
+
+        // Thruster pods
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(-15, 9, 10, 5);
+        ctx.fillRect(5, 9, 10, 5);
 
         // Body
         ctx.fillStyle = (this.settings && this.settings.taxiColor) || '#fbbf24';
         ctx.beginPath();
-        ctx.roundRect(-t.w / 2, -t.h / 2, t.w, t.h, 10);
+        ctx.roundRect(-t.w / 2, -t.h / 2, t.w, t.h, 11);
         ctx.fill();
+
+        // Checkered taxi stripe
+        ctx.fillStyle = '#0f172a';
+        for (let sx = -16; sx < 16; sx += 8) {
+          ctx.fillRect(sx, 2, 4, 4);
+        }
 
         // Windshield
         ctx.fillStyle = '#0ea5e9';
         ctx.beginPath();
-        ctx.roundRect(-12, -t.h / 2 + 4, 24, 10, 5);
+        ctx.roundRect(-13, -t.h / 2 + 4, 26, 10, 5);
         ctx.fill();
 
-        // Taxi sign
+        // Headlight glow
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(t.w / 2 - 3, 2, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Taxi roof sign
         ctx.fillStyle = '#0f172a';
-        ctx.fillRect(-10, -t.h / 2 - 5, 20, 5);
+        ctx.beginPath();
+        ctx.roundRect(-10, -t.h / 2 - 6, 20, 6, 3);
+        ctx.fill();
 
         ctx.restore();
       }
