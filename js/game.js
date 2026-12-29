@@ -263,6 +263,7 @@
         if (t.landed) {
           // Takeoff burst animation
           t.landed = false;
+          t.warnedPad = false;
           t.vy = -85;
           this.emitParticles(t.x, t.y + t.h / 2 + 4, '#ffffff', 12, 95);
         }
@@ -432,9 +433,14 @@
         this.score += 100;
         this.fuel = Math.min(100, this.fuel + 15);
         window.SkyAudio.deliver();
-        this.emitParticles(pad.x + pad.w / 2, pad.y, '#10b981', 16, 120);
-        this.floatingTexts.push({ x: pad.x + pad.w / 2, y: pad.y - 24, text: '+$100', color: '#10b981', life: 1.1 });
+        this.emitParticles(pad.x + pad.w / 2, pad.y, '#10b981', 18, 130);
+        this.floatingTexts.push({ x: pad.x + pad.w / 2, y: pad.y - 26, text: '+$100 DELIVERED!', color: '#10b981', life: 1.25 });
         this.spawnPassenger();
+      } else if (this.taxi.carrying && this.taxi.targetPadId !== pad.id && !this.taxi.warnedPad) {
+        const dest = this.platforms.find((p) => p.id === this.taxi.targetPadId);
+        const destName = dest ? dest.name : 'destination';
+        this.taxi.warnedPad = true;
+        this.floatingTexts.push({ x: pad.x + pad.w / 2, y: pad.y - 24, text: `GO TO ${destName}!`, color: '#f59e0b', life: 1.1 });
       }
     }
 
@@ -543,6 +549,7 @@
         ctx.beginPath();
         ctx.roundRect(isl.x - isl.w / 2 - 3, iy - 7, isl.w + 6, 10, 5);
         ctx.fill();
+
         ctx.restore();
       }
 
@@ -557,6 +564,7 @@
         ctx.arc(24, -8, 30, 0, Math.PI * 2);
         ctx.arc(52, 0, 24, 0, Math.PI * 2);
         ctx.fill();
+
         ctx.restore();
       }
 
@@ -645,6 +653,7 @@
           ctx.font = '800 9px Outfit, sans-serif';
           ctx.fillText('TAXI!', px + 28, py - 15);
         }
+
         ctx.restore();
       }
 
@@ -660,6 +669,7 @@
         ctx.font = '800 11px Outfit, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(c.type === 'coin' ? '$' : 'F', c.x, y + 4);
+
         ctx.restore();
       }
 
@@ -684,6 +694,7 @@
           ctx.lineTo(-2, 38);
           ctx.stroke();
         }
+
         ctx.restore();
       }
 
@@ -695,6 +706,7 @@
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fill();
+
         ctx.restore();
       }
 
@@ -706,6 +718,7 @@
         ctx.font = '800 14px Outfit, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(ft.text, ft.x, ft.y);
+
         ctx.restore();
       }
 
@@ -784,6 +797,7 @@
         ctx.beginPath();
         ctx.roundRect(-10, -t.h / 2 - 6, 20, 6, 3);
         ctx.fill();
+
 
         ctx.restore();
       }
