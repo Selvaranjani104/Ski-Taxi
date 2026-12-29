@@ -154,6 +154,9 @@
 
     setPaused(paused) {
       this.paused = Boolean(paused);
+      if (this.paused) {
+        window.SkyAudio.setThrust(false);
+      }
     }
 
     layoutPlatforms() {

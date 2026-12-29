@@ -262,6 +262,8 @@
     document.getElementById('btn-pause').addEventListener('click', () => {
       window.SkyAudio.click();
       game.setPaused(true);
+      document.getElementById('pause-level').textContent = String(game.level || 1);
+      document.getElementById('pause-score').textContent = `$${game.score || 0}`;
       document.getElementById('pause-modal').hidden = false;
     });
     document.getElementById('btn-resume').addEventListener('click', () => {
