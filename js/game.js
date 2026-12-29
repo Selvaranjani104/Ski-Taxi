@@ -5,6 +5,13 @@
     ace: { gravity: 330, thrust: 600, fuelDrain: 5.8, stormCount: 5, maxLandingVy: 120 }
   };
 
+  const LEVEL_CONFIGS = {
+    2: { storms: 2, birds: 2, barriers: 1, wind: 45, speedMult: 1.0 },
+    3: { storms: 3, birds: 3, barriers: 2, wind: 60, speedMult: 1.15 },
+    4: { storms: 4, birds: 4, barriers: 2, wind: 75, speedMult: 1.3 },
+    5: { storms: 5, birds: 5, barriers: 3, wind: 90, speedMult: 1.45 }
+  };
+
   class SkyTaxiGame {
     constructor(canvasId, callbacks = {}) {
       this.canvas = document.getElementById(canvasId);
@@ -102,6 +109,8 @@
       this.floatingTexts = [];
       this.collectibles = [];
       this.storms = [];
+      this.birds = [];
+      this.barriers = [];
       this.bgClouds = [];
       this.floatingIslands = [];
 
@@ -183,13 +192,44 @@
     advanceToLevel2() {
       this.level = this.level === 1 ? 2 : this.level + 1;
       this.levelDeliveries = 0;
-      this.windForce = this.level >= 2 ? 45 : 0;
+      const cfg = LEVEL_CONFIGS[Math.min(5, this.level)] || LEVEL_CONFIGS[5];
+      this.windForce = this.level >= 2 ? cfg.wind : 0;
       this.paused = false;
       this.layoutPlatforms();
-      this.spawnStorms(this.preset.stormCount + (this.level >= 2 ? 1 : 0));
+      this.spawnStorms(cfg.storms);
+      this.spawnBirds(cfg.birds, cfg.speedMult);
+      this.spawnBarriers(cfg.barriers, cfg.speedMult);
       this.spawnPassenger();
       this.updateMissionTip();
       this.updateHUD();
+    }
+
+    spawnBirds(count, speedMult = 1) {
+      this.birds = [];
+      for (let i = 0; i < count; i++) {
+        const dir = Math.random() > 0.5 ? 1 : -1;
+        this.birds.push({
+          x: Math.random() * this.width,
+          y: 95 + Math.random() * (this.height * 0.6),
+          vx: dir * (75 + Math.random() * 55) * speedMult,
+          wing: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    spawnBarriers(count, speedMult = 1) {
+      this.barriers = [];
+      for (let i = 0; i < count; i++) {
+        this.barriers.push({
+          x: this.width * (0.3 + (i * 0.25) % 0.5),
+          baseY: this.height * 0.45,
+          y: this.height * 0.45,
+          w: 16,
+          h: 64,
+          phase: i * 1.7,
+          speed: 1.8 * speedMult
+        });
+      }
     }
 
     resetTaxi() {
@@ -442,6 +482,38 @@
         if (this.invulnTimer <= 0 && dx * dx + dy * dy < (s.r + 18) * (s.r + 18)) {
           this.damageHull('Struck by a storm cloud!');
           this.emitParticles(t.x, t.y, '#38bdf8', 12, 140);
+        }
+      }
+
+      // Flying birds
+      for (const b of this.birds) {
+        b.x += b.vx * dt;
+        b.wing += dt * 12;
+        if (b.x < -30) b.x = this.width + 30;
+        if (b.x > this.width + 30) b.x = -30;
+
+        if (this.invulnTimer <= 0 && Math.hypot(t.x - b.x, t.y - b.y) < 26) {
+          this.damageHull('Collided with a sky bird!');
+          this.emitParticles(t.x, t.y, '#f59e0b', 10, 120);
+        }
+      }
+
+      // Moving barriers
+      for (const bar of this.barriers) {
+        bar.phase += dt * bar.speed;
+        bar.y = bar.baseY + Math.sin(bar.phase) * 75;
+
+        const halfW = t.w / 2;
+        const halfH = t.h / 2;
+        if (
+          this.invulnTimer <= 0 &&
+          t.x + halfW > bar.x - bar.w / 2 &&
+          t.x - halfW < bar.x + bar.w / 2 &&
+          t.y + halfH > bar.y - bar.h / 2 &&
+          t.y - halfH < bar.y + bar.h / 2
+        ) {
+          this.damageHull('Hit a moving sky barrier!');
+          this.emitParticles(t.x, t.y, '#ef4444', 12, 130);
         }
       }
 
