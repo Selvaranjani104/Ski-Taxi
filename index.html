@@ -10,16 +10,33 @@
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
+  <!-- Shared Animated Sky Background (for menu & sub-screens) -->
+  <canvas id="cloud-bg-canvas" aria-hidden="true"></canvas>
+  <div class="sky-glow" aria-hidden="true"></div>
+
+  <!-- Loading Transition Overlay -->
+  <div id="loading-overlay" class="loading-overlay" aria-hidden="true">
+    <div class="loader-card">
+      <div class="loader-taxi">🚕</div>
+      <div class="loader-bar">
+        <div class="loader-bar-fill"></div>
+      </div>
+      <p class="loader-text" id="loading-text">Preparing Flight...</p>
+    </div>
+  </div>
+
   <!-- Landing Page -->
   <main id="landing-screen" class="screen active" aria-label="Sky Taxi Main Menu">
-    <canvas id="cloud-bg-canvas" aria-hidden="true"></canvas>
-
-    <div class="sky-glow" aria-hidden="true"></div>
-
     <section class="hero-container">
-      <div class="hero-badge">
-        <span class="badge-dot"></span>
-        <span>AERIAL CAB DISPATCH</span>
+      <div class="hero-top-row">
+        <div class="hero-badge">
+          <span class="badge-dot"></span>
+          <span>AERIAL CAB DISPATCH</span>
+        </div>
+        <button id="btn-profile" class="profile-chip" type="button" aria-label="Open Player Profile">
+          <span class="profile-avatar" id="menu-avatar">🧑‍✈️</span>
+          <span class="profile-name" id="menu-pilot-name">Pilot</span>
+        </button>
       </div>
 
       <h1 class="hero-title">
@@ -60,6 +77,154 @@
       <span>Touch controls supported</span>
     </footer>
   </main>
+
+  <!-- How to Play Screen -->
+  <section id="how-to-play-screen" class="screen sub-screen" aria-label="How to Play">
+    <div class="sub-container">
+      <header class="sub-header">
+        <button class="btn-back" data-nav="landing-screen" type="button">
+          <span>←</span>
+          <span>Back</span>
+        </button>
+        <h2>How to Play</h2>
+        <div class="header-spacer"></div>
+      </header>
+
+      <div class="sub-content guide-grid">
+        <div class="guide-item">
+          <div class="guide-icon">🛸</div>
+          <div>
+            <h3>Flight Controls</h3>
+            <p>Press <strong>W / ↑</strong> or <strong>Space</strong> to fire upward thrusters. Use <strong>A / D</strong> or <strong>← / →</strong> to steer horizontally.</p>
+          </div>
+        </div>
+        <div class="guide-item">
+          <div class="guide-icon">🙋</div>
+          <div>
+            <h3>Pick Up &amp; Deliver</h3>
+            <p>Land gently on platforms with waving passengers, then fly them to the highlighted destination pad to earn fares.</p>
+          </div>
+        </div>
+        <div class="guide-item">
+          <div class="guide-icon">⛽</div>
+          <div>
+            <h3>Watch Fuel &amp; Hull</h3>
+            <p>Collect floating <strong>Fuel Cells</strong> and <strong>Sky Coins</strong>. Avoid hard crashes and crackling storm clouds!</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="sub-footer">
+        <button id="btn-htp-play" class="btn btn-primary" type="button">Ready to Fly ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Settings Screen -->
+  <section id="settings-screen" class="screen sub-screen" aria-label="Settings">
+    <div class="sub-container">
+      <header class="sub-header">
+        <button class="btn-back" data-nav="landing-screen" type="button">
+          <span>←</span>
+          <span>Back</span>
+        </button>
+        <h2>Settings</h2>
+        <div class="header-spacer"></div>
+      </header>
+
+      <div class="sub-content settings-list">
+        <label class="setting-row">
+          <div>
+            <span class="setting-name">Sound Effects</span>
+            <span class="setting-desc">Thrusters, chimes, and landing audio</span>
+          </div>
+          <input type="checkbox" id="setting-sfx" class="toggle-input" checked />
+        </label>
+
+        <label class="setting-row">
+          <div>
+            <span class="setting-name">Difficulty</span>
+            <span class="setting-desc">Adjusts gravity, fuel drain &amp; hazards</span>
+          </div>
+          <select id="setting-difficulty" class="select-input">
+            <option value="casual">Casual</option>
+            <option value="standard" selected>Standard</option>
+            <option value="ace">Ace Pilot</option>
+          </select>
+        </label>
+
+        <label class="setting-row">
+          <div>
+            <span class="setting-name">Cloud Density</span>
+            <span class="setting-desc">Background cloud layers on menu &amp; sky</span>
+          </div>
+          <select id="setting-clouds" class="select-input">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- Player Profile Screen -->
+  <section id="profile-screen" class="screen sub-screen" aria-label="Player Profile">
+    <div class="sub-container">
+      <header class="sub-header">
+        <button class="btn-back" data-nav="landing-screen" type="button">
+          <span>←</span>
+          <span>Back</span>
+        </button>
+        <h2>Pilot Profile</h2>
+        <div class="header-spacer"></div>
+      </header>
+
+      <div class="sub-content profile-layout">
+        <div class="profile-field">
+          <label for="profile-name-input" class="setting-name">Pilot Callsign</label>
+          <input id="profile-name-input" class="text-input" type="text" maxlength="16" placeholder="Enter callsign..." />
+        </div>
+
+        <div class="profile-field">
+          <span class="setting-name">Taxi Livery</span>
+          <div class="livery-grid" id="livery-grid">
+            <button class="livery-option active" data-color="#fbbf24" type="button">
+              <span class="livery-swatch" style="background:#fbbf24"></span>
+              <span>Classic Gold</span>
+            </button>
+            <button class="livery-option" data-color="#38bdf8" type="button">
+              <span class="livery-swatch" style="background:#38bdf8"></span>
+              <span>Sky Cyan</span>
+            </button>
+            <button class="livery-option" data-color="#fb7185" type="button">
+              <span class="livery-swatch" style="background:#fb7185"></span>
+              <span>Sunset Coral</span>
+            </button>
+            <button class="livery-option" data-color="#34d399" type="button">
+              <span class="livery-swatch" style="background:#34d399"></span>
+              <span>Mint Aero</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="summary-grid profile-stats">
+          <div class="summary-box">
+            <span class="summary-label">Best Fare</span>
+            <span class="summary-value" id="profile-best-fare">$0</span>
+          </div>
+          <div class="summary-box">
+            <span class="summary-label">Total Trips</span>
+            <span class="summary-value" id="profile-total-trips">0</span>
+          </div>
+          <div class="summary-box">
+            <span class="summary-label">Career Earnings</span>
+            <span class="summary-value" id="profile-total-earnings">$0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <!-- Game Screen -->
   <section id="game-screen" class="screen" aria-label="Sky Taxi Game">
@@ -109,90 +274,6 @@
       <button class="touch-btn touch-thrust" data-key="ArrowUp" type="button">▲ THRUST</button>
     </div>
   </section>
-
-  <!-- How to Play Modal -->
-  <div id="how-to-play-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="htp-title" hidden>
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="htp-title">How to Play</h2>
-        <button class="modal-close" data-close-modal="how-to-play-modal" type="button" aria-label="Close">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="guide-grid">
-          <div class="guide-item">
-            <div class="guide-icon">🛸</div>
-            <div>
-              <h3>Flight Controls</h3>
-              <p>Press <strong>W / ↑</strong> or <strong>Space</strong> to fire upward thrusters. Use <strong>A / D</strong> or <strong>← / →</strong> to steer horizontally.</p>
-            </div>
-          </div>
-          <div class="guide-item">
-            <div class="guide-icon">🙋</div>
-            <div>
-              <h3>Pick Up &amp; Deliver</h3>
-              <p>Land gently on platforms with waving passengers, then fly them to the highlighted destination pad to earn fares.</p>
-            </div>
-          </div>
-          <div class="guide-item">
-            <div class="guide-icon">⛽</div>
-            <div>
-              <h3>Watch Fuel &amp; Hull</h3>
-              <p>Collect floating <strong>Fuel Cells</strong> and <strong>Sky Coins</strong>. Avoid hard crashes and crackling storm clouds!</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-primary btn-sm" data-close-modal="how-to-play-modal" type="button">Got It</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Settings Modal -->
-  <div id="settings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="settings-title">Settings</h2>
-        <button class="modal-close" data-close-modal="settings-modal" type="button" aria-label="Close">✕</button>
-      </div>
-      <div class="modal-body settings-list">
-        <label class="setting-row">
-          <div>
-            <span class="setting-name">Sound Effects</span>
-            <span class="setting-desc">Thrusters, chimes, and landing audio</span>
-          </div>
-          <input type="checkbox" id="setting-sfx" class="toggle-input" checked />
-        </label>
-
-        <label class="setting-row">
-          <div>
-            <span class="setting-name">Difficulty</span>
-            <span class="setting-desc">Adjusts gravity, fuel drain &amp; hazards</span>
-          </div>
-          <select id="setting-difficulty" class="select-input">
-            <option value="casual">Casual</option>
-            <option value="standard" selected>Standard</option>
-            <option value="ace">Ace Pilot</option>
-          </select>
-        </label>
-
-        <label class="setting-row">
-          <div>
-            <span class="setting-name">Cloud Density</span>
-            <span class="setting-desc">Background cloud layers on menu &amp; sky</span>
-          </div>
-          <select id="setting-clouds" class="select-input">
-            <option value="low">Low</option>
-            <option value="medium" selected>Medium</option>
-            <option value="high">High</option>
-          </select>
-        </label>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-primary btn-sm" data-close-modal="settings-modal" type="button">Save &amp; Close</button>
-      </div>
-    </div>
-  </div>
 
   <!-- Pause Modal -->
   <div id="pause-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>

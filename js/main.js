@@ -1,6 +1,6 @@
 (function () {
-  const STORAGE_KEY = 'sky_taxi_settings_v1';
-  const BEST_KEY = 'sky_taxi_best_fare_v1';
+  const SETTINGS_KEY = 'sky_taxi_settings_v1';
+  const PROFILE_KEY = 'sky_taxi_profile_v1';
 
   const defaultSettings = {
     sfx: true,
@@ -8,103 +8,120 @@
     clouds: 'medium'
   };
 
-  function loadSettings() {
+  const defaultProfile = {
+    name: 'Pilot',
+    taxiColor: '#fbbf24',
+    bestFare: 0,
+    totalTrips: 0,
+    totalEarnings: 0
+  };
+
+  function loadJson(key, fallback) {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? { ...defaultSettings, ...JSON.parse(raw) } : { ...defaultSettings };
+      const raw = localStorage.getItem(key);
+      return raw ? { ...fallback, ...JSON.parse(raw) } : { ...fallback };
     } catch {
-      return { ...defaultSettings };
+      return { ...fallback };
     }
   }
 
-  function saveSettings(settings) {
+  function saveJson(key, value) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      localStorage.setItem(key, JSON.stringify(value));
     } catch {
       // Ignore storage errors
     }
   }
 
-  function getBestFare() {
-    try {
-      return Number(localStorage.getItem(BEST_KEY)) || 0;
-    } catch {
-      return 0;
-    }
-  }
-
-  function setBestFare(score) {
-    try {
-      const current = getBestFare();
-      if (score > current) {
-        localStorage.setItem(BEST_KEY, String(score));
-        return score;
-      }
-      return current;
-    } catch {
-      return score;
-    }
-  }
-
   document.addEventListener('DOMContentLoaded', () => {
-    const landingScreen = document.getElementById('landing-screen');
-    const gameScreen = document.getElementById('game-screen');
+    const screens = document.querySelectorAll('.screen');
+    const loadingOverlay = document.getElementById('loading-overlay');
+    const loadingText = document.getElementById('loading-text');
+
     const bestScoreEl = document.getElementById('best-score-value');
+    const menuPilotNameEl = document.getElementById('menu-pilot-name');
 
     const sfxInput = document.getElementById('setting-sfx');
     const diffInput = document.getElementById('setting-difficulty');
     const cloudsInput = document.getElementById('setting-clouds');
 
-    const settings = loadSettings();
+    const profileNameInput = document.getElementById('profile-name-input');
+    const profileBestEl = document.getElementById('profile-best-fare');
+    const profileTripsEl = document.getElementById('profile-total-trips');
+    const profileEarningsEl = document.getElementById('profile-total-earnings');
+    const liveryButtons = document.querySelectorAll('.livery-option');
+
+    const settings = loadJson(SETTINGS_KEY, defaultSettings);
+    const profile = loadJson(PROFILE_KEY, defaultProfile);
+
     sfxInput.checked = settings.sfx;
     diffInput.value = settings.difficulty;
     cloudsInput.value = settings.clouds;
-
     window.SkyAudio.setEnabled(settings.sfx);
 
     const backdrop = new window.CloudBackdrop('cloud-bg-canvas');
     backdrop.setDensity(settings.clouds);
     backdrop.start();
 
-    const updateBestDisplay = () => {
-      bestScoreEl.textContent = `$${getBestFare()}`;
-    };
-    updateBestDisplay();
+    const syncProfileUI = () => {
+      const displayName = profile.name.trim() || 'Pilot';
+      menuPilotNameEl.textContent = displayName;
+      profileNameInput.value = profile.name;
+      bestScoreEl.textContent = `$${profile.bestFare}`;
+      profileBestEl.textContent = `$${profile.bestFare}`;
+      profileTripsEl.textContent = String(profile.totalTrips);
+      profileEarningsEl.textContent = `$${profile.totalEarnings}`;
 
-    const openModal = (id) => {
-      window.SkyAudio.click();
-      const el = document.getElementById(id);
-      if (el) el.hidden = false;
-    };
-
-    const closeModal = (id) => {
-      window.SkyAudio.click();
-      const el = document.getElementById(id);
-      if (el) el.hidden = true;
-    };
-
-    document.querySelectorAll('[data-close-modal]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        closeModal(btn.getAttribute('data-close-modal'));
+      liveryButtons.forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-color') === profile.taxiColor);
       });
-    });
+    };
 
-    document.querySelectorAll('.modal-backdrop').forEach((backdropEl) => {
-      backdropEl.addEventListener('click', (e) => {
-        if (e.target === backdropEl && backdropEl.id !== 'pause-modal' && backdropEl.id !== 'gameover-modal') {
-          backdropEl.hidden = true;
+    syncProfileUI();
+
+    const navigateTo = (targetId, message = 'Loading...') => {
+      window.SkyAudio.click();
+      loadingText.textContent = message;
+      loadingOverlay.classList.add('active');
+
+      setTimeout(() => {
+        screens.forEach((s) => s.classList.toggle('active', s.id === targetId));
+        if (targetId === 'game-screen') {
+          backdrop.stop();
+        } else {
+          backdrop.start();
         }
+        loadingOverlay.classList.remove('active');
+      }, 280);
+    };
+
+    // Back & navigation buttons
+    document.querySelectorAll('[data-nav]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-nav');
+        navigateTo(target, 'Returning to Hangar...');
       });
     });
 
-    document.getElementById('btn-how-to-play').addEventListener('click', () => openModal('how-to-play-modal'));
-    document.getElementById('btn-settings').addEventListener('click', () => openModal('settings-modal'));
+    document.getElementById('btn-how-to-play').addEventListener('click', () => {
+      navigateTo('how-to-play-screen', 'Opening Flight Manual...');
+    });
 
+    document.getElementById('btn-settings').addEventListener('click', () => {
+      navigateTo('settings-screen', 'Opening Settings...');
+    });
+
+    document.getElementById('btn-profile').addEventListener('click', () => {
+      syncProfileUI();
+      navigateTo('profile-screen', 'Loading Pilot Profile...');
+    });
+
+    // Settings listeners
     const syncSettings = () => {
       settings.sfx = sfxInput.checked;
       settings.difficulty = diffInput.value;
       settings.clouds = cloudsInput.value;
-      saveSettings(settings);
+      saveJson(SETTINGS_KEY, settings);
       window.SkyAudio.setEnabled(settings.sfx);
       backdrop.setDensity(settings.clouds);
     };
@@ -113,38 +130,59 @@
     diffInput.addEventListener('change', syncSettings);
     cloudsInput.addEventListener('change', syncSettings);
 
+    // Profile listeners
+    profileNameInput.addEventListener('input', () => {
+      profile.name = profileNameInput.value;
+      saveJson(PROFILE_KEY, profile);
+      menuPilotNameEl.textContent = profile.name.trim() || 'Pilot';
+    });
+
+    liveryButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        window.SkyAudio.click();
+        profile.taxiColor = btn.getAttribute('data-color');
+        saveJson(PROFILE_KEY, profile);
+        syncProfileUI();
+      });
+    });
+
+    // Game instance
     const game = new window.SkyTaxiGame('game-canvas', {
       onGameOver: (score, trips, reason) => {
-        const best = setBestFare(score);
-        updateBestDisplay();
+        profile.totalTrips += trips;
+        profile.totalEarnings += score;
+        if (score > profile.bestFare) {
+          profile.bestFare = score;
+        }
+        saveJson(PROFILE_KEY, profile);
+        syncProfileUI();
+
         document.getElementById('final-score').textContent = `$${score}`;
         document.getElementById('final-trips').textContent = String(trips);
-        document.getElementById('gameover-reason').textContent = reason || `Best Fare: $${best}`;
+        document.getElementById('gameover-reason').textContent = reason || `Best Fare: $${profile.bestFare}`;
         document.getElementById('gameover-modal').hidden = false;
       }
     });
 
     const startGame = () => {
-      window.SkyAudio.click();
-      landingScreen.classList.remove('active');
-      gameScreen.classList.add('active');
-      backdrop.stop();
       document.getElementById('pause-modal').hidden = true;
       document.getElementById('gameover-modal').hidden = true;
-      game.start(settings);
+      navigateTo('game-screen', 'Preparing Flight...');
+      setTimeout(() => {
+        game.start({ ...settings, taxiColor: profile.taxiColor });
+      }, 290);
     };
 
     const returnToMenu = () => {
-      window.SkyAudio.click();
       game.stop();
       document.getElementById('pause-modal').hidden = true;
       document.getElementById('gameover-modal').hidden = true;
-      gameScreen.classList.remove('active');
-      landingScreen.classList.add('active');
-      backdrop.start();
+      navigateTo('landing-screen', 'Returning to Hangar...');
     };
 
     document.getElementById('btn-play').addEventListener('click', startGame);
+    document.getElementById('btn-htp-play').addEventListener('click', startGame);
+
     document.getElementById('btn-pause').addEventListener('click', () => {
       window.SkyAudio.click();
       game.setPaused(true);

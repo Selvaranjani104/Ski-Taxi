@@ -542,7 +542,7 @@
         ctx.stroke();
 
         // Body
-        ctx.fillStyle = '#fbbf24';
+        ctx.fillStyle = (this.settings && this.settings.taxiColor) || '#fbbf24';
         ctx.beginPath();
         ctx.roundRect(-t.w / 2, -t.h / 2, t.w, t.h, 10);
         ctx.fill();
