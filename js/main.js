@@ -170,6 +170,25 @@
       });
     });
 
+    const resetBtn = document.getElementById('btn-reset-progress');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        window.SkyAudio.click();
+        if (window.confirm('Reset all saved scores, stars, and unlocked levels? This cannot be undone.')) {
+          Object.assign(profile, {
+            bestFare: 0,
+            highestLevel: 1,
+            totalTrips: 0,
+            totalEarnings: 0,
+            levelStats: {}
+          });
+          saveJson(PROFILE_KEY, profile);
+          syncProfileUI();
+          renderLevelGrid();
+        }
+      });
+    }
+
     // Game instance
     const game = new window.SkyTaxiGame('game-canvas', {
       onLevelComplete: (score, elapsedTime, level, stars = 3) => {
