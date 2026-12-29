@@ -148,9 +148,18 @@
 
     // Game instance
     const game = new window.SkyTaxiGame('game-canvas', {
-      onLevelComplete: (score, elapsedTime) => {
+      onLevelComplete: (score, elapsedTime, level) => {
         const mins = Math.floor(elapsedTime / 60);
         const secs = Math.floor(elapsedTime % 60);
+        const titleEl = document.getElementById('level-complete-title');
+        const nextBtn = document.getElementById('btn-next-level');
+        if (level === 2) {
+          titleEl.textContent = 'Windy Sky Complete!';
+          nextBtn.textContent = 'Continue to Level 3 ▶';
+        } else {
+          titleEl.textContent = 'Cloud City Complete!';
+          nextBtn.textContent = 'Continue to Level 2 ▶';
+        }
         document.getElementById('lc-score').textContent = `$${score}`;
         document.getElementById('lc-time').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
         document.getElementById('level-complete-modal').hidden = false;

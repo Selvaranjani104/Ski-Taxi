@@ -93,6 +93,9 @@
       this.invulnTimer = 0;
       this.shakeTimer = 0;
       this.damageFlash = 0;
+      this.windForce = 0;
+      this.windTimer = 0;
+      this.levelDeliveries = 0;
       this.paused = false;
 
       this.particles = [];
@@ -168,16 +171,22 @@
         this.missionTip.textContent = this.taxi.carrying
           ? 'Fly gently to CLOUD CITY B and land slowly to drop off!'
           : 'Use W/↑/Space to thrust & A/D/←/→ to steer. Pick up the passenger!';
+      } else if (this.level === 2) {
+        this.missionTip.hidden = false;
+        const dir = this.windForce >= 0 ? '→' : '←';
+        this.missionTip.textContent = `Windy Sky (${this.levelDeliveries}/2 deliveries) • Wind ${dir} ${Math.abs(Math.round(this.windForce))}`;
       } else {
         this.missionTip.hidden = true;
       }
     }
 
     advanceToLevel2() {
-      this.level = 2;
+      this.level = this.level === 1 ? 2 : this.level + 1;
+      this.levelDeliveries = 0;
+      this.windForce = this.level >= 2 ? 45 : 0;
       this.paused = false;
       this.layoutPlatforms();
-      this.spawnStorms(this.preset.stormCount);
+      this.spawnStorms(this.preset.stormCount + (this.level >= 2 ? 1 : 0));
       this.spawnPassenger();
       this.updateMissionTip();
       this.updateHUD();
@@ -321,6 +330,17 @@
       // Smooth directional rotation based on horizontal velocity & input
       const targetTilt = Math.max(-0.3, Math.min(0.3, (t.vx / 260) * 0.28));
       t.tilt += (targetTilt - t.tilt) * Math.min(1, dt * 10);
+
+      // Wind force on Level 2+
+      if (this.level >= 2) {
+        this.windTimer += dt;
+        if (this.windTimer > 6) {
+          this.windTimer = 0;
+          this.windForce = (this.windForce >= 0 ? -1 : 1) * (40 + this.level * 10);
+          this.updateMissionTip();
+        }
+        t.vx += this.windForce * dt;
+      }
 
       // Gravity and smooth aerodynamic deceleration
       t.vy += this.preset.gravity * dt;
@@ -474,22 +494,25 @@
         this.updateMissionTip();
       } else if (this.taxi.carrying && this.taxi.targetPadId === pad.id) {
         this.trips += 1;
+        this.levelDeliveries += 1;
         this.score += 100;
         this.fuel = Math.min(100, this.fuel + 15);
         window.SkyAudio.deliver();
         this.emitParticles(pad.x + pad.w / 2, pad.y, '#10b981', 18, 130);
         this.floatingTexts.push({ x: pad.x + pad.w / 2, y: pad.y - 26, text: '+$100 DELIVERED!', color: '#10b981', life: 1.25 });
 
-        if (this.level === 1) {
+        if (this.level === 1 || (this.level === 2 && this.levelDeliveries >= 2)) {
           this.paused = true;
           this.updateHUD();
           if (this.callbacks.onLevelComplete) {
-            this.callbacks.onLevelComplete(this.score, this.elapsedTime);
+            this.callbacks.onLevelComplete(this.score, this.elapsedTime, this.level);
           }
           return;
         }
 
-        this.level = 2 + Math.floor((this.trips - 1) / 3);
+        if (this.level > 2) {
+          this.level = 3 + Math.floor((this.trips - 3) / 3);
+        }
         this.spawnPassenger();
         this.updateMissionTip();
       } else if (this.taxi.carrying && this.taxi.targetPadId !== pad.id && !this.taxi.warnedPad) {
