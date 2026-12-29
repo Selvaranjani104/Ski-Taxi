@@ -332,6 +332,7 @@
     }
 
     emitParticles(x, y, color, count = 4, speed = 80) {
+      if (this.particles.length > 120) return;
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
         const mag = Math.random() * speed;
@@ -638,6 +639,9 @@
           if (this.level === 4) this.score += 200;
           if (this.level >= 5) this.score += 300;
           const stars = this.hull === 3 && this.timeRemaining >= 35 ? 3 : this.hull >= 2 ? 2 : 1;
+          window.SkyAudio.setThrust(false);
+          window.SkyAudio.victory();
+          this.emitParticles(pad.x + pad.w / 2, pad.y - 10, '#fbbf24', 24, 160);
           this.paused = true;
           this.updateHUD();
           if (this.callbacks.onLevelComplete) {
