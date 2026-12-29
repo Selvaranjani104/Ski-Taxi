@@ -21,6 +21,8 @@
       this.height = window.innerHeight;
 
       this.hudScore = document.getElementById('hud-score');
+      this.hudLevel = document.getElementById('hud-level');
+      this.hudTimer = document.getElementById('hud-timer');
       this.hudTrips = document.getElementById('hud-trips');
       this.hudFuelBar = document.getElementById('hud-fuel-bar');
       this.hudHull = document.getElementById('hud-hull');
@@ -83,6 +85,8 @@
 
       this.score = 0;
       this.trips = 0;
+      this.level = 1;
+      this.elapsedTime = 0;
       this.fuel = 100;
       this.hull = 3;
       this.invulnTimer = 0;
@@ -92,10 +96,12 @@
       this.collectibles = [];
       this.storms = [];
       this.bgClouds = [];
+      this.floatingIslands = [];
 
       this.layoutPlatforms();
       this.resetTaxi();
       this.spawnClouds(settings.clouds || 'medium');
+      this.spawnFloatingIslands();
       this.spawnStorms(this.preset.stormCount);
       this.spawnCollectibles(5);
       this.spawnPassenger();
@@ -174,6 +180,14 @@
       }
     }
 
+    spawnFloatingIslands() {
+      this.floatingIslands = [
+        { x: this.width * 0.16, y: this.height * 0.48, w: 92, bob: 0.4, speed: 1.4 },
+        { x: this.width * 0.56, y: this.height * 0.25, w: 76, bob: 2.1, speed: 1.1 },
+        { x: this.width * 0.86, y: this.height * 0.52, w: 84, bob: 3.7, speed: 1.3 }
+      ];
+    }
+
     spawnStorms(count) {
       this.storms = [];
       for (let i = 0; i < count; i++) {
@@ -234,6 +248,7 @@
     }
 
     update(dt) {
+      this.elapsedTime += dt;
       const t = this.taxi;
       const up = this.keys.has('arrowup') || this.keys.has('w') || this.keys.has('space');
       const left = this.keys.has('arrowleft') || this.keys.has('a');
@@ -348,6 +363,11 @@
         }
       }
 
+      // Floating islands
+      for (const isl of this.floatingIslands) {
+        isl.bob += dt * isl.speed;
+      }
+
       // Particles
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const p = this.particles[i];
@@ -371,6 +391,7 @@
         this.assignDestination(pad.id);
       } else if (this.taxi.carrying && this.taxi.targetPadId === pad.id) {
         this.trips += 1;
+        this.level = 1 + Math.floor(this.trips / 3);
         this.score += 100;
         this.fuel = Math.min(100, this.fuel + 15);
         window.SkyAudio.deliver();
@@ -399,6 +420,12 @@
 
     updateHUD() {
       this.hudScore.textContent = `$${this.score}`;
+      if (this.hudLevel) this.hudLevel.textContent = String(this.level);
+      if (this.hudTimer) {
+        const mins = Math.floor(this.elapsedTime / 60);
+        const secs = Math.floor(this.elapsedTime % 60);
+        this.hudTimer.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
       this.hudTrips.textContent = String(this.trips);
       this.hudFuelBar.style.width = `${Math.round(this.fuel)}%`;
       this.hudHull.textContent = '♥'.repeat(Math.max(0, this.hull)) + '♡'.repeat(Math.max(0, 3 - this.hull));
@@ -417,13 +444,69 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 
-      // Sun
+      // Sun with soft halo
       ctx.save();
-      ctx.fillStyle = 'rgba(254, 243, 199, 0.75)';
+      const sunX = w * 0.85;
+      const sunY = h * 0.16;
+      const halo = ctx.createRadialGradient(sunX, sunY, 20, sunX, sunY, 120);
+      halo.addColorStop(0, 'rgba(254, 243, 199, 0.9)');
+      halo.addColorStop(1, 'rgba(254, 243, 199, 0)');
+      ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(w * 0.85, h * 0.16, 56, 0, Math.PI * 2);
+      ctx.arc(sunX, sunY, 120, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+
+      // Layered parallax mountains
+      ctx.save();
+      ctx.fillStyle = 'rgba(14, 116, 144, 0.25)';
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      ctx.lineTo(0, h * 0.78);
+      ctx.lineTo(w * 0.18, h * 0.62);
+      ctx.lineTo(w * 0.36, h * 0.74);
+      ctx.lineTo(w * 0.58, h * 0.56);
+      ctx.lineTo(w * 0.8, h * 0.72);
+      ctx.lineTo(w, h * 0.6);
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      ctx.lineTo(0, h * 0.85);
+      ctx.lineTo(w * 0.24, h * 0.72);
+      ctx.lineTo(w * 0.45, h * 0.83);
+      ctx.lineTo(w * 0.68, h * 0.68);
+      ctx.lineTo(w * 0.9, h * 0.82);
+      ctx.lineTo(w, h * 0.76);
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Floating islands
+      for (const isl of this.floatingIslands) {
+        const iy = isl.y + Math.sin(isl.bob) * 6;
+        ctx.save();
+        // Rocky underside
+        ctx.fillStyle = 'rgba(100, 116, 139, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(isl.x - isl.w / 2, iy);
+        ctx.lineTo(isl.x + isl.w / 2, iy);
+        ctx.lineTo(isl.x + isl.w * 0.22, iy + 26);
+        ctx.lineTo(isl.x - isl.w * 0.18, iy + 30);
+        ctx.closePath();
+        ctx.fill();
+
+        // Grassy top
+        ctx.fillStyle = 'rgba(34, 197, 94, 0.65)';
+        ctx.beginPath();
+        ctx.roundRect(isl.x - isl.w / 2 - 3, iy - 7, isl.w + 6, 10, 5);
+        ctx.fill();
+        ctx.restore();
+      }
 
       // Background clouds
       for (const c of this.bgClouds) {
