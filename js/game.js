@@ -195,6 +195,9 @@
         this.missionTip.hidden = false;
         const dir = this.windForce >= 0 ? '→' : '←';
         this.missionTip.textContent = `Storm Valley (${this.levelDeliveries}/4 deliveries) • Strong Wind ${dir}`;
+      } else if (this.level >= 5) {
+        this.missionTip.hidden = false;
+        this.missionTip.textContent = `Sky Kingdom (${this.levelDeliveries}/5 deliveries) • Final Mission!`;
       } else {
         this.missionTip.hidden = true;
       }
@@ -626,10 +629,12 @@
           this.level === 1 ||
           (this.level === 2 && this.levelDeliveries >= 2) ||
           (this.level === 3 && this.levelDeliveries >= 3) ||
-          (this.level === 4 && this.levelDeliveries >= 4)
+          (this.level === 4 && this.levelDeliveries >= 4) ||
+          (this.level >= 5 && this.levelDeliveries >= 5)
         ) {
           if (this.level === 3) this.score += 150;
           if (this.level === 4) this.score += 200;
+          if (this.level >= 5) this.score += 300;
           const stars = this.hull === 3 && this.timeRemaining >= 35 ? 3 : this.hull >= 2 ? 2 : 1;
           this.paused = true;
           this.updateHUD();
@@ -700,9 +705,13 @@
         ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
       }
 
-      // Sky gradient (dark storm skies on Level 4+)
+      // Sky gradient (Golden skies on Level 5, dark storm skies on Level 4)
       const grad = ctx.createLinearGradient(0, 0, 0, h);
-      if (this.level >= 4) {
+      if (this.level >= 5) {
+        grad.addColorStop(0, '#b45309');
+        grad.addColorStop(0.5, '#f59e0b');
+        grad.addColorStop(1, '#fef3c7');
+      } else if (this.level === 4) {
         grad.addColorStop(0, '#0f172a');
         grad.addColorStop(0.55, '#1e293b');
         grad.addColorStop(1, '#334155');
@@ -714,8 +723,8 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 
-      // Animated rain on Level 4+
-      if (this.level >= 4) {
+      // Animated rain on Level 4 only
+      if (this.level === 4) {
         ctx.save();
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
         ctx.lineWidth = 1.2;
