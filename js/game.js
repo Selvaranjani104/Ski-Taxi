@@ -93,9 +93,9 @@
 
       this.score = 0;
       this.trips = 0;
-      this.level = 1;
+      this.level = settings.startLevel || 1;
       this.elapsedTime = 0;
-      this.timeRemaining = 90;
+      this.timeRemaining = 90 + (this.level - 1) * 20;
       this.fuel = 100;
       this.hull = 3;
       this.invulnTimer = 0;

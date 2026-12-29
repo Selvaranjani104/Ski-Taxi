@@ -10,12 +10,22 @@
     clouds: 'medium'
   };
 
+  const LEVELS = [
+    { id: 1, name: 'Cloud City', desc: '2 platforms • 1 delivery • Gentle skies' },
+    { id: 2, name: 'Windy Sky', desc: '5 platforms • 2 deliveries • Shifting winds' },
+    { id: 3, name: 'Sky Highway', desc: 'Moving pads • 3 deliveries • High traffic' },
+    { id: 4, name: 'Storm Valley', desc: 'Dark rain • 4 deliveries • Lightning' },
+    { id: 5, name: 'Sky Kingdom', desc: 'Golden skies • 5 deliveries • Final test' }
+  ];
+
   const defaultProfile = {
     name: 'Pilot',
     taxiColor: '#fbbf24',
     bestFare: 0,
+    highestLevel: 1,
     totalTrips: 0,
-    totalEarnings: 0
+    totalEarnings: 0,
+    levelStats: {}
   };
 
   function loadJson(key, fallback) {
@@ -167,8 +177,14 @@
           profile.bestFare = score;
         }
         profile.highestLevel = Math.max(profile.highestLevel || 1, level + 1);
+        const prev = profile.levelStats[level] || { stars: 0, score: 0 };
+        profile.levelStats[level] = {
+          stars: Math.max(prev.stars, stars),
+          score: Math.max(prev.score, score)
+        };
         saveJson(PROFILE_KEY, profile);
         syncProfileUI();
+        renderLevelGrid();
 
         const mins = Math.floor(elapsedTime / 60);
         const secs = Math.floor(elapsedTime % 60);
