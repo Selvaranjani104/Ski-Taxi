@@ -95,6 +95,7 @@
       this.trips = 0;
       this.level = 1;
       this.elapsedTime = 0;
+      this.timeRemaining = 90;
       this.fuel = 100;
       this.hull = 3;
       this.invulnTimer = 0;
@@ -195,6 +196,8 @@
     advanceToLevel2() {
       this.level = this.level === 1 ? 2 : this.level + 1;
       this.levelDeliveries = 0;
+      this.timeRemaining = 90 + (this.level - 1) * 20;
+      this.fuel = Math.max(this.fuel, 75);
       const cfg = LEVEL_CONFIGS[Math.min(5, this.level)] || LEVEL_CONFIGS[5];
       this.windForce = this.level >= 2 ? cfg.wind : 0;
       this.paused = false;
@@ -336,6 +339,11 @@
 
     update(dt) {
       this.elapsedTime += dt;
+      this.timeRemaining = Math.max(0, this.timeRemaining - dt);
+      if (this.timeRemaining <= 0) {
+        this.endGame('Mission time expired!');
+        return;
+      }
       const t = this.taxi;
       const up = this.keys.has('arrowup') || this.keys.has('w') || this.keys.has('space');
       const left = this.keys.has('arrowleft') || this.keys.has('a');
@@ -437,6 +445,10 @@
             t.vx *= 0.82;
             t.tilt *= 0.6;
             t.landed = true;
+            // Refuel at platform fuel station
+            if (this.fuel < 100) {
+              this.fuel = Math.min(100, this.fuel + 18 * dt);
+            }
             this.handlePadLanding(pad);
           }
         } else if (withinX && t.vy < 0 && top <= pad.y + pad.h && top >= pad.y) {
@@ -627,12 +639,14 @@
       this.hudScore.textContent = `$${this.score}`;
       if (this.hudLevel) this.hudLevel.textContent = String(this.level);
       if (this.hudTimer) {
-        const mins = Math.floor(this.elapsedTime / 60);
-        const secs = Math.floor(this.elapsedTime % 60);
+        const mins = Math.floor(this.timeRemaining / 60);
+        const secs = Math.floor(this.timeRemaining % 60);
         this.hudTimer.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        this.hudTimer.style.color = this.timeRemaining <= 15 ? '#ef4444' : '';
       }
       this.hudTrips.textContent = String(this.trips);
       this.hudFuelBar.style.width = `${Math.round(this.fuel)}%`;
+      this.hudFuelBar.style.opacity = this.fuel < 25 && Math.floor(this.elapsedTime * 6) % 2 === 0 ? '0.45' : '1';
       this.hudHull.textContent = '♥'.repeat(Math.max(0, this.hull)) + '♡'.repeat(Math.max(0, 3 - this.hull));
     }
 
