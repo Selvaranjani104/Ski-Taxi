@@ -148,11 +148,22 @@
 
     // Game instance
     const game = new window.SkyTaxiGame('game-canvas', {
-      onLevelComplete: (score, elapsedTime, level) => {
+      onLevelComplete: (score, elapsedTime, level, stars = 3) => {
+        if (score > profile.bestFare) {
+          profile.bestFare = score;
+        }
+        profile.highestLevel = Math.max(profile.highestLevel || 1, level + 1);
+        saveJson(PROFILE_KEY, profile);
+        syncProfileUI();
+
         const mins = Math.floor(elapsedTime / 60);
         const secs = Math.floor(elapsedTime % 60);
         const titleEl = document.getElementById('level-complete-title');
         const nextBtn = document.getElementById('btn-next-level');
+        const starsEl = document.getElementById('lc-stars');
+        if (starsEl) {
+          starsEl.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+        }
         if (level === 3) {
           titleEl.textContent = 'Sky Highway Complete!';
           nextBtn.textContent = 'Continue to Level 4 ▶';

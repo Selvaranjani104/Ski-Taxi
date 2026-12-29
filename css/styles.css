@@ -812,6 +812,14 @@ body {
   margin-bottom: 16px;
 }
 
+.star-rating {
+  font-size: 2rem;
+  letter-spacing: 6px;
+  color: var(--accent-gold);
+  text-align: center;
+  margin-bottom: 8px;
+}
+
 .summary-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

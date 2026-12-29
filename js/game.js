@@ -577,26 +577,44 @@
       if (!this.taxi.carrying && this.taxi.pickupPadId === pad.id) {
         this.taxi.carrying = true;
         this.taxi.pickupPadId = null;
+        const accurate = this.taxi.vy <= this.preset.maxLandingVy * 0.5;
+        const bonus = accurate ? 30 : 0;
+        this.score += 25 + bonus;
         window.SkyAudio.pickup();
         this.emitParticles(pad.x + pad.w / 2, pad.y, '#38bdf8', 14, 105);
-        this.floatingTexts.push({ x: pad.x + pad.w / 2, y: pad.y - 24, text: 'BOARDED!', color: '#0ea5e9', life: 1.0 });
+        this.floatingTexts.push({
+          x: pad.x + pad.w / 2,
+          y: pad.y - 24,
+          text: accurate ? 'BOARDED! +$55' : 'BOARDED! +$25',
+          color: '#0ea5e9',
+          life: 1.0
+        });
         this.assignDestination(pad.id);
         this.updateMissionTip();
       } else if (this.taxi.carrying && this.taxi.targetPadId === pad.id) {
         this.trips += 1;
         this.levelDeliveries += 1;
-        this.score += 100;
+        const accurate = this.taxi.vy <= this.preset.maxLandingVy * 0.5;
+        const reward = 100 + (accurate ? 30 : 0);
+        this.score += reward;
         this.fuel = Math.min(100, this.fuel + 15);
         window.SkyAudio.deliver();
         this.emitParticles(pad.x + pad.w / 2, pad.y, '#10b981', 18, 130);
-        this.floatingTexts.push({ x: pad.x + pad.w / 2, y: pad.y - 26, text: '+$100 DELIVERED!', color: '#10b981', life: 1.25 });
+        this.floatingTexts.push({
+          x: pad.x + pad.w / 2,
+          y: pad.y - 26,
+          text: accurate ? `+$${reward} PERFECT!` : `+$${reward} DELIVERED!`,
+          color: '#10b981',
+          life: 1.25
+        });
 
         if (this.level === 1 || (this.level === 2 && this.levelDeliveries >= 2) || (this.level === 3 && this.levelDeliveries >= 3)) {
           if (this.level === 3) this.score += 150;
+          const stars = this.hull === 3 && this.timeRemaining >= 35 ? 3 : this.hull >= 2 ? 2 : 1;
           this.paused = true;
           this.updateHUD();
           if (this.callbacks.onLevelComplete) {
-            this.callbacks.onLevelComplete(this.score, this.elapsedTime, this.level);
+            this.callbacks.onLevelComplete(this.score, this.elapsedTime, this.level, stars);
           }
           return;
         }
@@ -617,10 +635,11 @@
     damageHull(reason) {
       if (this.invulnTimer > 0) return;
       this.hull -= 1;
+      this.score = Math.max(0, this.score - 20);
       this.invulnTimer = 1.6;
       this.shakeTimer = 0.28;
       this.damageFlash = 0.45;
-      this.floatingTexts.push({ x: this.taxi.x, y: this.taxi.y - 24, text: '-1 HULL', color: '#ef4444', life: 0.9 });
+      this.floatingTexts.push({ x: this.taxi.x, y: this.taxi.y - 24, text: '-1 HULL -$20', color: '#ef4444', life: 0.9 });
       window.SkyAudio.hit();
       if (this.hull <= 0) {
         this.endGame(reason);
