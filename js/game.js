@@ -27,6 +27,7 @@
       this.hudFuelBar = document.getElementById('hud-fuel-bar');
       this.hudHull = document.getElementById('hud-hull');
       this.hudPassengerText = document.getElementById('hud-passenger-text');
+      this.missionTip = document.getElementById('mission-tip');
 
       this.bindInputs();
       this.resize();
@@ -103,9 +104,10 @@
       this.resetTaxi();
       this.spawnClouds(settings.clouds || 'medium');
       this.spawnFloatingIslands();
-      this.spawnStorms(this.preset.stormCount);
+      this.spawnStorms(this.level === 1 ? 1 : this.preset.stormCount);
       this.spawnCollectibles(5);
       this.spawnPassenger();
+      this.updateMissionTip();
 
       this.updateHUD();
       this.running = true;
@@ -140,7 +142,14 @@
     layoutPlatforms() {
       const w = this.width;
       const h = this.height;
-      const padW = Math.max(95, Math.min(135, w * 0.14));
+      const padW = Math.max(105, Math.min(145, w * 0.15));
+      if (this.level === 1) {
+        this.platforms = [
+          { id: 0, name: 'CLOUD CITY A', x: w * 0.24 - padW / 2, y: h * 0.72, w: padW, h: 18 },
+          { id: 1, name: 'CLOUD CITY B', x: w * 0.76 - padW / 2, y: h * 0.56, w: padW, h: 18 }
+        ];
+        return;
+      }
       this.platforms = [
         { id: 0, name: 'SKYPORT', x: w * 0.12 - padW / 2, y: h * 0.78, w: padW, h: 18 },
         { id: 1, name: 'CLOUD 9', x: w * 0.48 - padW / 2, y: h * 0.62, w: padW, h: 18 },
@@ -148,6 +157,28 @@
         { id: 3, name: 'SUMMIT', x: w * 0.25 - padW / 2, y: h * 0.36, w: padW, h: 18 },
         { id: 4, name: 'APEX', x: w * 0.72 - padW / 2, y: h * 0.32, w: padW, h: 18 }
       ];
+    }
+
+    updateMissionTip() {
+      if (!this.missionTip) return;
+      if (this.level === 1) {
+        this.missionTip.hidden = false;
+        this.missionTip.textContent = this.taxi.carrying
+          ? 'Fly gently to CLOUD CITY B and land slowly to drop off!'
+          : 'Use W/↑/Space to thrust & A/D/←/→ to steer. Pick up the passenger!';
+      } else {
+        this.missionTip.hidden = true;
+      }
+    }
+
+    advanceToLevel2() {
+      this.level = 2;
+      this.paused = false;
+      this.layoutPlatforms();
+      this.spawnStorms(this.preset.stormCount);
+      this.spawnPassenger();
+      this.updateMissionTip();
+      this.updateHUD();
     }
 
     resetTaxi() {
@@ -427,15 +458,27 @@
         this.emitParticles(pad.x + pad.w / 2, pad.y, '#38bdf8', 14, 105);
         this.floatingTexts.push({ x: pad.x + pad.w / 2, y: pad.y - 24, text: 'BOARDED!', color: '#0ea5e9', life: 1.0 });
         this.assignDestination(pad.id);
+        this.updateMissionTip();
       } else if (this.taxi.carrying && this.taxi.targetPadId === pad.id) {
         this.trips += 1;
-        this.level = 1 + Math.floor(this.trips / 3);
         this.score += 100;
         this.fuel = Math.min(100, this.fuel + 15);
         window.SkyAudio.deliver();
         this.emitParticles(pad.x + pad.w / 2, pad.y, '#10b981', 18, 130);
         this.floatingTexts.push({ x: pad.x + pad.w / 2, y: pad.y - 26, text: '+$100 DELIVERED!', color: '#10b981', life: 1.25 });
+
+        if (this.level === 1) {
+          this.paused = true;
+          this.updateHUD();
+          if (this.callbacks.onLevelComplete) {
+            this.callbacks.onLevelComplete(this.score, this.elapsedTime);
+          }
+          return;
+        }
+
+        this.level = 2 + Math.floor((this.trips - 1) / 3);
         this.spawnPassenger();
+        this.updateMissionTip();
       } else if (this.taxi.carrying && this.taxi.targetPadId !== pad.id && !this.taxi.warnedPad) {
         const dest = this.platforms.find((p) => p.id === this.taxi.targetPadId);
         const destName = dest ? dest.name : 'destination';

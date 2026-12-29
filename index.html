@@ -273,6 +273,9 @@
       </div>
     </header>
 
+    <!-- Beginner-friendly mission tip -->
+    <div class="mission-tip" id="mission-tip" hidden></div>
+
     <!-- Touch Controls (visible on touch/mobile) -->
     <div class="touch-controls" id="touch-controls" aria-hidden="true">
       <div class="touch-dpad">
@@ -293,6 +296,32 @@
         <button id="btn-resume" class="btn btn-primary" type="button">Resume Flight</button>
         <button id="btn-restart-pause" class="btn btn-glass" type="button">Restart</button>
         <button id="btn-quit-menu" class="btn btn-glass" type="button">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Complete Modal -->
+  <div id="level-complete-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="level-complete-title" hidden>
+    <div class="modal-card modal-compact">
+      <div class="modal-header">
+        <h2 id="level-complete-title">Cloud City Complete!</h2>
+      </div>
+      <div class="modal-body gameover-summary">
+        <p class="gameover-reason">Passenger delivered safely! Ready for the open skies?</p>
+        <div class="summary-grid">
+          <div class="summary-box">
+            <span class="summary-label">Score</span>
+            <span class="summary-value" id="lc-score">$100</span>
+          </div>
+          <div class="summary-box">
+            <span class="summary-label">Time</span>
+            <span class="summary-value" id="lc-time">00:00</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer gameover-actions">
+        <button id="btn-next-level" class="btn btn-primary" type="button">Continue to Level 2 ▶</button>
+        <button id="btn-lc-menu" class="btn btn-glass" type="button">Main Menu</button>
       </div>
     </div>
   </div>

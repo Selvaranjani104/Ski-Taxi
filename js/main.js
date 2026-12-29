@@ -148,6 +148,13 @@
 
     // Game instance
     const game = new window.SkyTaxiGame('game-canvas', {
+      onLevelComplete: (score, elapsedTime) => {
+        const mins = Math.floor(elapsedTime / 60);
+        const secs = Math.floor(elapsedTime % 60);
+        document.getElementById('lc-score').textContent = `$${score}`;
+        document.getElementById('lc-time').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        document.getElementById('level-complete-modal').hidden = false;
+      },
       onGameOver: (score, trips, reason) => {
         profile.totalTrips += trips;
         profile.totalEarnings += score;
@@ -167,6 +174,7 @@
     const startGame = () => {
       document.getElementById('pause-modal').hidden = true;
       document.getElementById('gameover-modal').hidden = true;
+      document.getElementById('level-complete-modal').hidden = true;
       navigateTo('game-screen', 'Preparing Flight...');
       setTimeout(() => {
         game.start({ ...settings, taxiColor: profile.taxiColor });
@@ -177,8 +185,16 @@
       game.stop();
       document.getElementById('pause-modal').hidden = true;
       document.getElementById('gameover-modal').hidden = true;
+      document.getElementById('level-complete-modal').hidden = true;
       navigateTo('landing-screen', 'Returning to Hangar...');
     };
+
+    document.getElementById('btn-next-level').addEventListener('click', () => {
+      window.SkyAudio.click();
+      document.getElementById('level-complete-modal').hidden = true;
+      game.advanceToLevel2();
+    });
+    document.getElementById('btn-lc-menu').addEventListener('click', returnToMenu);
 
     document.getElementById('btn-play').addEventListener('click', startGame);
     document.getElementById('btn-htp-play').addEventListener('click', startGame);
