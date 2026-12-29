@@ -104,6 +104,7 @@
       this.windForce = 0;
       this.windTimer = 0;
       this.levelDeliveries = 0;
+      this.rainDrops = [];
       this.paused = false;
 
       this.particles = [];
@@ -157,7 +158,9 @@
     layoutPlatforms() {
       const w = this.width;
       const h = this.height;
-      const padW = Math.max(105, Math.min(145, w * 0.15));
+      const padW = this.level >= 4
+        ? Math.max(82, Math.min(115, w * 0.11))
+        : Math.max(105, Math.min(145, w * 0.15));
       if (this.level === 1) {
         this.platforms = [
           { id: 0, name: 'CLOUD CITY A', x: w * 0.24 - padW / 2, y: h * 0.72, w: padW, h: 18 },
@@ -188,6 +191,10 @@
       } else if (this.level === 3) {
         this.missionTip.hidden = false;
         this.missionTip.textContent = `Sky Highway (${this.levelDeliveries}/3 deliveries) • Watch moving pads!`;
+      } else if (this.level === 4) {
+        this.missionTip.hidden = false;
+        const dir = this.windForce >= 0 ? '→' : '←';
+        this.missionTip.textContent = `Storm Valley (${this.levelDeliveries}/4 deliveries) • Strong Wind ${dir}`;
       } else {
         this.missionTip.hidden = true;
       }
@@ -608,8 +615,14 @@
           life: 1.25
         });
 
-        if (this.level === 1 || (this.level === 2 && this.levelDeliveries >= 2) || (this.level === 3 && this.levelDeliveries >= 3)) {
+        if (
+          this.level === 1 ||
+          (this.level === 2 && this.levelDeliveries >= 2) ||
+          (this.level === 3 && this.levelDeliveries >= 3) ||
+          (this.level === 4 && this.levelDeliveries >= 4)
+        ) {
           if (this.level === 3) this.score += 150;
+          if (this.level === 4) this.score += 200;
           const stars = this.hull === 3 && this.timeRemaining >= 35 ? 3 : this.hull >= 2 ? 2 : 1;
           this.paused = true;
           this.updateHUD();
@@ -680,13 +693,36 @@
         ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
       }
 
-      // Sky gradient
+      // Sky gradient (dark storm skies on Level 4+)
       const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, '#0284c7');
-      grad.addColorStop(0.55, '#38bdf8');
-      grad.addColorStop(1, '#e0f2fe');
+      if (this.level >= 4) {
+        grad.addColorStop(0, '#0f172a');
+        grad.addColorStop(0.55, '#1e293b');
+        grad.addColorStop(1, '#334155');
+      } else {
+        grad.addColorStop(0, '#0284c7');
+        grad.addColorStop(0.55, '#38bdf8');
+        grad.addColorStop(1, '#e0f2fe');
+      }
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
+
+      // Animated rain on Level 4+
+      if (this.level >= 4) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        const windTilt = this.windForce * 0.08;
+        for (let i = 0; i < 65; i++) {
+          const rx = ((i * 97 + this.elapsedTime * (140 + windTilt * 10)) % (w + 80)) - 40;
+          const ry = (i * 53 + this.elapsedTime * 520) % h;
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx + windTilt, ry + 14);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // Sun with soft halo
       ctx.save();

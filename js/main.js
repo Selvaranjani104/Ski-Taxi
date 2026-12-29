@@ -164,7 +164,10 @@
         if (starsEl) {
           starsEl.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
         }
-        if (level === 3) {
+        if (level === 4) {
+          titleEl.textContent = 'Storm Valley Complete!';
+          nextBtn.textContent = 'Continue to Level 5 ▶';
+        } else if (level === 3) {
           titleEl.textContent = 'Sky Highway Complete!';
           nextBtn.textContent = 'Continue to Level 4 ▶';
         } else if (level === 2) {
