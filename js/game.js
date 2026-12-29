@@ -93,6 +93,7 @@
       this.paused = false;
 
       this.particles = [];
+      this.floatingTexts = [];
       this.collectibles = [];
       this.storms = [];
       this.bgClouds = [];
@@ -402,6 +403,14 @@
         if (p.life <= 0) this.particles.splice(i, 1);
       }
 
+      // Floating pickup/delivery texts
+      for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = this.floatingTexts[i];
+        ft.y -= 32 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) this.floatingTexts.splice(i, 1);
+      }
+
       if (this.fuel <= 0 && Math.abs(t.vy) < 1 && Math.abs(t.vx) < 1) {
         this.endGame('Out of fuel!');
       }
@@ -411,8 +420,11 @@
 
     handlePadLanding(pad) {
       if (!this.taxi.carrying && this.taxi.pickupPadId === pad.id) {
+        this.taxi.carrying = true;
+        this.taxi.pickupPadId = null;
         window.SkyAudio.pickup();
-        this.emitParticles(pad.x + pad.w / 2, pad.y, '#38bdf8', 12, 95);
+        this.emitParticles(pad.x + pad.w / 2, pad.y, '#38bdf8', 14, 105);
+        this.floatingTexts.push({ x: pad.x + pad.w / 2, y: pad.y - 24, text: 'BOARDED!', color: '#0ea5e9', life: 1.0 });
         this.assignDestination(pad.id);
       } else if (this.taxi.carrying && this.taxi.targetPadId === pad.id) {
         this.trips += 1;
@@ -421,6 +433,7 @@
         this.fuel = Math.min(100, this.fuel + 15);
         window.SkyAudio.deliver();
         this.emitParticles(pad.x + pad.w / 2, pad.y, '#10b981', 16, 120);
+        this.floatingTexts.push({ x: pad.x + pad.w / 2, y: pad.y - 24, text: '+$100', color: '#10b981', life: 1.1 });
         this.spawnPassenger();
       }
     }
@@ -602,14 +615,35 @@
         }
 
         if (isPickup) {
-          // Waving passenger
+          // Animated waving passenger
           const px = pad.x + pad.w / 2;
-          const py = pad.y - 12;
+          const bob = Math.sin(this.elapsedTime * 6) * 1.5;
+          const py = pad.y - 12 + bob;
+          const wave = Math.sin(this.elapsedTime * 10) * 6;
+
+          // Body & head
           ctx.fillStyle = '#0f172a';
           ctx.beginPath();
           ctx.arc(px, py - 10, 5, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillRect(px - 4, py - 5, 8, 13);
+
+          // Waving arm
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(px + 4, py - 2);
+          ctx.lineTo(px + 12, py - 8 + wave);
+          ctx.stroke();
+
+          // "TAXI!" hail bubble
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+          ctx.beginPath();
+          ctx.roundRect(px + 10, py - 26, 36, 15, 6);
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '800 9px Outfit, sans-serif';
+          ctx.fillText('TAXI!', px + 28, py - 15);
         }
         ctx.restore();
       }
@@ -661,6 +695,17 @@
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
+      }
+
+      // Floating texts
+      for (const ft of this.floatingTexts) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life);
+        ctx.fillStyle = ft.color;
+        ctx.font = '800 14px Outfit, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ft.text, ft.x, ft.y);
         ctx.restore();
       }
 
